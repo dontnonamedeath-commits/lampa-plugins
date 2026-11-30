@@ -34,7 +34,7 @@
                     var title = movie.title || movie.name || movie.original_title || movie.original_name || '';
                     var year = (movie.release_date || movie.first_air_date || '').slice(0, 4);
                     var query = encodeURIComponent((title + ' ' + year).trim());
-                    var url = 'https://vkvideo.ru' + query;
+                    var url = 'https://' + 'vkvideo.ru' + '/?q=' + query;
 
                     if (Lampa.Platform && typeof Lampa.Platform.openUrl === 'function') {
                         Lampa.Platform.openUrl(url);
@@ -58,3 +58,4 @@
         });
     }
 })();
+w
