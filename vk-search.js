@@ -2,8 +2,6 @@
     'use strict';
 
     var CONFIG = {
-        // При необходимости сюда можно подставить свой endpoint/прокси, возвращающий массив результатов
-        // Формат элемента: { title, quality, duration, url, hls, mp4, subtitles }
         searchEndpoint: '',
         vkBaseUrl: 'https://vkvideo.ru'
     };
@@ -129,11 +127,17 @@
         var titleText = videoItem.title || (movie && (movie.title || movie.name)) || 'VK Видео';
         var qualityText = detectQuality(videoItem);
         var durationText = formatDuration(videoItem.duration);
+        var qualityMap;
+
+        if (qualityText !== 'HD / Авто') {
+            qualityMap = {};
+            qualityMap[qualityText] = streamUrl;
+        }
 
         var playlistItem = {
             title: titleText,
             url: streamUrl,
-            quality: qualityText !== 'HD / Авто' ? { [qualityText]: streamUrl } : undefined,
+            quality: qualityMap,
             timeline: {
                 duration: parseInt(videoItem.duration, 10) || 0,
                 time: 0
@@ -325,32 +329,44 @@
         );
 
         btn.on('hover:enter', function () {
-            openSearchVariantsMenu(movie);
+            try {
+                openSearchVariantsMenu(movie);
+            } catch (err) {
+                if (Lampa.Noty) Lampa.Noty.show('Ошибка VK Видео: ' + err.message);
+            }
         });
 
         return btn;
     }
 
     function startPlugin() {
-        if (window.vk_search_plugin_loaded) return;
-        window.vk_search_plugin_loaded = true;
+        try {
+            if (window.vk_search_plugin_loaded) return;
+            window.vk_search_plugin_loaded = true;
 
-        Lampa.Listener.follow('full', function (e) {
-            if (e.type !== 'complete' && e.type !== 'complite') return;
-            if (!e.data || !e.data.movie || !e.object || !e.object.activity) return;
+            Lampa.Listener.follow('full', function (e) {
+                try {
+                    if (e.type !== 'complete' && e.type !== 'complite') return;
+                    if (!e.data || !e.data.movie || !e.object || !e.object.activity) return;
 
-            var render = e.object.activity.render();
-            if (!render || render.find('.button--vk-search').length > 0) return;
+                    var render = e.object.activity.render();
+                    if (!render || render.find('.button--vk-search').length > 0) return;
 
-            var buttonsContainer = render.find('.full-start-new__buttons');
-            if (buttonsContainer.length === 0) {
-                buttonsContainer = render.find('.full-start__buttons');
-            }
-            if (buttonsContainer.length === 0) return;
+                    var buttonsContainer = render.find('.full-start-new__buttons');
+                    if (buttonsContainer.length === 0) {
+                        buttonsContainer = render.find('.full-start__buttons');
+                    }
+                    if (buttonsContainer.length === 0) return;
 
-            var btn = createButton(e.data.movie);
-            buttonsContainer.append(btn);
-        });
+                    var btn = createButton(e.data.movie);
+                    buttonsContainer.append(btn);
+                } catch (innerErr) {
+                    console.error('VK Search render error:', innerErr);
+                }
+            });
+        } catch (e) {
+            console.error('VK Search init error:', e);
+        }
     }
 
     if (window.appready) {
