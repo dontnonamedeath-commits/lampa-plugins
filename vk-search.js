@@ -2,31 +2,25 @@
     'use strict';
 
     function startPlugin() {
-        // Защита от повторной инициализации плагина
         if (window.vk_search_plugin_loaded) return;
         window.vk_search_plugin_loaded = true;
 
         Lampa.Listener.follow('full', function (e) {
             if (e.type === 'complite') {
-                // Проверяем наличие данных о фильме
                 if (!e.data || !e.data.movie) return;
 
                 var render = e.object.activity.render();
                 var movie = e.data.movie;
 
-                // Проверяем, не добавлена ли кнопка ранее
                 if (render.find('.button--vk-search').length > 0) return;
 
-                // Ищем контейнер кнопок (поддержка нового и старого дизайна Lampa)
                 var buttonsContainer = render.find('.full-start-new__buttons');
                 if (buttonsContainer.length === 0) {
                     buttonsContainer = render.find('.full-start__buttons');
                 }
 
-                // Если контейнер не найден, прекращаем выполнение
                 if (buttonsContainer.length === 0) return;
 
-                // Создаем кнопку в стиле стандартного интерфейса Lampa
                 var btn = $(
                     '<div class="full-start__button selector button--vk-search">' +
                         '<svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24" style="margin-right: 8px; flex-shrink: 0;">' +
@@ -36,14 +30,12 @@
                     '</div>'
                 );
 
-                // Обработчик нажатия (Enter / клик пультом или мышью)
                 btn.on('hover:enter', function () {
                     var title = movie.title || movie.name || movie.original_title || movie.original_name || '';
                     var year = (movie.release_date || movie.first_air_date || '').slice(0, 4);
                     var query = encodeURIComponent((title + ' ' + year).trim());
                     var url = 'https://vkvideo.ru' + query;
 
-                    // Используем встроенные методы Lampa для безопасного открытия ссылок
                     if (Lampa.Platform && typeof Lampa.Platform.openUrl === 'function') {
                         Lampa.Platform.openUrl(url);
                     } else if (typeof Android !== 'undefined' && typeof Android.openUrl === 'function') {
@@ -53,13 +45,11 @@
                     }
                 });
 
-                // Вставляем кнопку в найденный контейнер
                 buttonsContainer.append(btn);
             }
         });
     }
 
-    // Ждем полной инициализации приложения перед запуском плагина
     if (window.appready) {
         startPlugin();
     } else {
